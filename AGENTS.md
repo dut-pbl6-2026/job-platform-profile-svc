@@ -25,7 +25,7 @@ Agent uses `mise exec -- dotnet ...` / `mise exec -- infisical ...` due to non-i
 src/Profile.Api            → Web API (Program.cs JWT Bearer + DevAuth + Swagger + /health; `migrate` one-off command)
 src/Profile.Core           → Domain (UserProfile, Skill, WorkExperience, Education : Entity) + IAesEncryptionService + DTOs
 src/Profile.Infrastructure → Data (ProfileDbContext Npgsql, Migrations) + Services (AesGcmEncryptionService)
-tests/Profile.Tests        → xunit (ProfileCrudTests, SkillExperienceTests, AesEncryptionTests, AuthorizationTests)
+tests/Profile.Tests        → xunit (API + DTO contracts, AES-256-GCM + key rotation, RS256 JWT auth, avatar policy, startup config, migrate command, health)
 ProfileService.sln         → mise run build/test
 ```
 
@@ -37,13 +37,13 @@ Dependency: `Api → Infrastructure → Core → SharedKernel` (`PackageReferenc
 - `PUT /api/profiles/me` (`PROFILE-01-01`) — Upsert profile (`fullName`, `phone`, `address`, `headline`, `summary`, `avatarUrl`, `dateOfBirth`). Sensitive fields encrypted with AES-256-GCM before persisting. `avatarUrl` must be an absolute `https` URL without user information, at most 512 characters, with no whitespace or control characters; anything else (`javascript:`, `data:`, `http:`, relative) returns `400`. Empty or whitespace clears the avatar.
 - `GET /api/profiles/{id}` (`PROFILE-01-06`) — View public profile by user ID. Returns `PublicProfileDto` with sensitive fields (`phone`, `address`, `date_of_birth`) strictly excluded/hidden.
 - `POST /api/profiles/skills` (`PROFILE-01-02`) — Add skill (`name`, `proficiency` 1-5, `yearsOfExperience`). Domain and DB check constraint enforces `proficiency BETWEEN 1 AND 5`.
-- `DELETE /api/profiles/skills/{skillId}` (`PROFILE-01-02`) — Delete skill (owner only).
+- `DELETE /api/profiles/skills/{id}` (`PROFILE-01-02`) — Delete skill (owner only).
 - `POST /api/profiles/experiences` (`PROFILE-01-03`) — Add work experience (`companyName`, `position`, `startDate`, `endDate`, `isCurrent`, `description`). Validation: `endDate >= startDate` unless `isCurrent == true`.
-- `PUT /api/profiles/experiences/{expId}` (`PROFILE-01-03`) — Update work experience (owner only).
-- `DELETE /api/profiles/experiences/{expId}` (`PROFILE-01-03`) — Delete work experience (owner only).
+- `PUT /api/profiles/experiences/{id}` (`PROFILE-01-03`) — Update work experience (owner only).
+- `DELETE /api/profiles/experiences/{id}` (`PROFILE-01-03`) — Delete work experience (owner only).
 - `POST /api/profiles/educations` (`PROFILE-01-04`) — Add education entry (`institution`, `degree`, `fieldOfStudy`, `startDate`, `endDate`, `grade`).
-- `PUT /api/profiles/educations/{eduId}` (`PROFILE-01-04`) — Update education entry (owner only).
-- `DELETE /api/profiles/educations/{eduId}` (`PROFILE-01-04`) — Delete education entry (owner only).
+- `PUT /api/profiles/educations/{id}` (`PROFILE-01-04`) — Update education entry (owner only).
+- `DELETE /api/profiles/educations/{id}` (`PROFILE-01-04`) — Delete education entry (owner only).
 - Gateway `GW-01` routes `/api/profiles/*` → Profile Service after validating the JWT (`Authenticated` policy). The profile service validates the same JWT itself.
 
 ## Authentication & Authorization
@@ -75,8 +75,7 @@ Dual-mode authentication matching platform standard:
 ## Reliability (NFR `REL-01`, `REL-06`)
 
 - Schema migration is a separate deploy step: `dotnet Profile.Api.dll migrate` (`Bootstrap/MigrateCommand.cs`, compose service `profile-migrate`) exits non-zero on failure. The web host never migrates on startup, so it cannot run against an unmigrated schema once the compose ordering is in place.
-- DB connection pooling: `MaxPoolSize=20` configured via connection string `DATABASE_URL_PROFILE`.
-- Health check: `GET /health` returns `{"status":"ok","service":"profile"}`.
+- Health check: `GET /health` returns `{"status":"ok","service":"profile"}`; `GET /health/ready` checks the database.
 
 ## Data — EF Core (NFR `6-nfr.md:MAINT`)
 
@@ -99,7 +98,6 @@ Dual-mode authentication matching platform standard:
 - `401 Unauthorized` — Missing or invalid authentication
 - `403 Forbidden` — Reserved for permission failures. Profile routes have no 403 path: `/me` is self-scoped and `GET /api/profiles/{userId}` is public.
 - `404 Not Found` — Profile or entity not found, or another user's skill, experience or education row (the same response for both cases)
-- `422 Unprocessable Entity` — Business validation failure (e.g. invalid date ranges, proficiency outside 1-5)
 - `500 Internal Server Error` — Unhandled error
 
 **Error response format** (RFC 7807 `ProblemDetails` via `UseExceptionHandler()` + `ILogger`):

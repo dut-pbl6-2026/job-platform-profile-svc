@@ -130,7 +130,7 @@ Set these environment variables before `mise run run` (the service reads process
 | Variable | Required | Purpose |
 |----------|----------|---------|
 | `DATABASE_URL_PROFILE` | yes, every environment | Npgsql connection string (or `ConnectionStrings__ProfileDb`). No committed fallback. |
-| `Jwt__MetadataAddress` | yes | auth-svc discovery URL, e.g. `http://auth-svc:5001/.well-known/openid-configuration`. |
+| `Jwt__MetadataAddress` | yes | auth-svc discovery URL, e.g. `http://auth:5001/.well-known/openid-configuration`. |
 | `PROFILE_ENCRYPTION_KEY` | yes | Base64 of 32 random bytes (`openssl rand -base64 32`). |
 | `PROFILE_ENCRYPTION_KEY_ID` | no | Id of the active key, 1-255 (default 1). |
 | `PROFILE_ENCRYPTION_KEYS_RETIRED` | no | Decrypt-only keys, `id:base64key,...`. |
@@ -162,7 +162,7 @@ All sensitive PII fields (`phone`, `address`, `date_of_birth`) are encrypted usi
 
 - `dotnet: command not found` → `mise trust && mise install`
 - `NU1301 401` from GitHub Packages → set `GITHUB_TOKEN` with `read:packages` (the package is public, but the feed still requires authentication)
-- `PostgreSQL connection error` → Ensure local DB is running (`cd ../job-platform-infra && docker compose up -d`) and `DATABASE_URL_PROFILE` is set in `.env`.
+- `PostgreSQL connection error` → Ensure local DB is running (`cd ../job-platform-infra && docker compose up -d`) and `DATABASE_URL_PROFILE` is exported in the shell.
 - `mise run verify` fails → re-run `mise run sync-env`.
 
 `feature/* → main` (see `job-platform-docs/.github/git-strategy.md`).
