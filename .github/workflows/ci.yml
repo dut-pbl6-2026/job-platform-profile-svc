@@ -31,6 +31,12 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 10.0.x
+      - name: Install Typst
+        run: |
+          curl -fsSL "https://github.com/typst/typst/releases/download/v0.15.1/typst-x86_64-unknown-linux-musl.tar.xz" -o "$RUNNER_TEMP/typst.tar.xz"
+          tar -xJf "$RUNNER_TEMP/typst.tar.xz" -C "$RUNNER_TEMP"
+          sudo install -m 755 "$(find "$RUNNER_TEMP" -type f -name typst)" /usr/local/bin/typst
+          typst --version
       - run: dotnet build ProfileService.sln --warnaserror
       - run: dotnet format --verify-no-changes ProfileService.sln
       - run: dotnet test ProfileService.sln
@@ -74,6 +80,13 @@ jobs:
         if: env.SONAR_TOKEN != ''
         with:
           dotnet-version: 10.0.x
+      - name: Install Typst
+        if: env.SONAR_TOKEN != ''
+        run: |
+          curl -fsSL "https://github.com/typst/typst/releases/download/v0.15.1/typst-x86_64-unknown-linux-musl.tar.xz" -o "$RUNNER_TEMP/typst.tar.xz"
+          tar -xJf "$RUNNER_TEMP/typst.tar.xz" -C "$RUNNER_TEMP"
+          sudo install -m 755 "$(find "$RUNNER_TEMP" -type f -name typst)" /usr/local/bin/typst
+          typst --version
       - uses: actions/setup-java@v4
         if: env.SONAR_TOKEN != ''
         with: { distribution: temurin, java-version: "17" }

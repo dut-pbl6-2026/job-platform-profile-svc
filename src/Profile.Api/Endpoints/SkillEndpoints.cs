@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Profile.Api.Errors;
 using Profile.Core.DTOs;
 using Profile.Core.Entities;
 using Profile.Infrastructure.Data;
@@ -79,7 +80,7 @@ public static class SkillEndpoints
         {
             await db.SaveChangesAsync();
         }
-        catch (DbUpdateException ex)
+        catch (DbUpdateException ex) when (!ConflictExceptionHandler.IsConflict(ex))
         {
             // Defense in depth: length and check-constraint violations return 400, not 500.
             logger.LogWarning(ex, "Rejected skill insert for profile {ProfileId}", profile.Id);

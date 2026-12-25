@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Profile.Api.Errors;
 using Profile.Core.DTOs;
 using Profile.Core.Entities;
 using Profile.Infrastructure.Data;
@@ -51,19 +52,19 @@ public static class EducationEndpoints
         if (userId == Guid.Empty)
             return ProfileEndpoints.UnauthorizedIdentity();
 
-        var err = ValidateDto(dto.Institution, dto.Degree, dto.Field, dto.Grade, dto.StartDate, dto.EndDate);
+        var err = ValidateDto(dto.Institution, dto.Degree, dto.Field, dto.Grade, dto.Description, dto.StartDate, dto.EndDate);
         if (err is not null) return err;
 
         var profile = await ProfileEndpoints.GetOrCreateProfileAsync(db, userId, logger);
 
         var edu = new Education(profile.Id, dto.Institution, dto.Degree, dto.Field,
-            dto.StartDate, dto.EndDate, dto.Grade);
+            dto.StartDate, dto.EndDate, dto.Grade, dto.Description);
         db.Educations.Add(edu);
         try
         {
             await db.SaveChangesAsync();
         }
-        catch (DbUpdateException ex)
+        catch (DbUpdateException ex) when (!ConflictExceptionHandler.IsConflict(ex))
         {
             // Defense in depth: length violations return 400, not 500.
             logger.LogWarning(ex, "Rejected education insert for profile {ProfileId}", profile.Id);
@@ -88,7 +89,7 @@ public static class EducationEndpoints
         if (userId == Guid.Empty)
             return ProfileEndpoints.UnauthorizedIdentity();
 
-        var err = ValidateDto(dto.Institution, dto.Degree, dto.Field, dto.Grade, dto.StartDate, dto.EndDate);
+        var err = ValidateDto(dto.Institution, dto.Degree, dto.Field, dto.Grade, dto.Description, dto.StartDate, dto.EndDate);
         if (err is not null) return err;
 
         var edu = await db.Educations
@@ -97,12 +98,12 @@ public static class EducationEndpoints
         if (edu is null)
             return ProfileEndpoints.NotFoundForCaller();
 
-        edu.Update(dto.Institution, dto.Degree, dto.Field, dto.StartDate, dto.EndDate, dto.Grade);
+        edu.Update(dto.Institution, dto.Degree, dto.Field, dto.StartDate, dto.EndDate, dto.Grade, dto.Description);
         try
         {
             await db.SaveChangesAsync();
         }
-        catch (DbUpdateException ex)
+        catch (DbUpdateException ex) when (!ConflictExceptionHandler.IsConflict(ex))
         {
             logger.LogWarning(ex, "Rejected education update {EducationId}", id);
             return Results.ValidationProblem(new Dictionary<string, string[]>
@@ -136,7 +137,7 @@ public static class EducationEndpoints
         return Results.NoContent();
     }
 
-    private static IResult? ValidateDto(string institution, string? degree, string? field, string? grade, DateOnly startDate, DateOnly? endDate)
+    private static IResult? ValidateDto(string institution, string? degree, string? field, string? grade, string? description, DateOnly startDate, DateOnly? endDate)
     {
         if (string.IsNullOrWhiteSpace(institution))
             return Results.ValidationProblem(new Dictionary<string, string[]>
@@ -166,6 +167,12 @@ public static class EducationEndpoints
             return Results.ValidationProblem(new Dictionary<string, string[]>
             {
                 { nameof(grade), [$"Grade must not exceed {Education.MaxGradeLength} characters."] },
+            });
+
+        if (description is not null && description.Trim().Length > Education.MaxDescriptionLength)
+            return Results.ValidationProblem(new Dictionary<string, string[]>
+            {
+                { nameof(description), [$"Description must not exceed {Education.MaxDescriptionLength} characters."] },
             });
 
         if (endDate.HasValue && endDate.Value < startDate)

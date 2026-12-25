@@ -13,6 +13,7 @@ public class Education : Entity
     public const int MaxDegreeLength = 128;
     public const int MaxFieldLength = 128;
     public const int MaxGradeLength = 32;
+    public const int MaxDescriptionLength = 2000;
 
     /// <summary>FK đến UserProfile.</summary>
     public Guid ProfileId { get; private set; }
@@ -38,6 +39,9 @@ public class Education : Entity
     /// <summary>Điểm GPA hoặc xếp loại — max 32, nullable.</summary>
     public string? Grade { get; private set; }
 
+    /// <summary>Mô tả (rich text) — max 2000, nullable.</summary>
+    public string? Description { get; private set; }
+
     // EF Core constructor
     private Education() { }
 
@@ -49,10 +53,11 @@ public class Education : Entity
         string? field,
         DateOnly startDate,
         DateOnly? endDate,
-        string? grade)
+        string? grade,
+        string? description = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(institution, nameof(institution));
-        ValidateLengths(institution, degree, field, grade);
+        ValidateLengths(institution, degree, field, grade, description);
         if (endDate.HasValue && endDate.Value < startDate)
             throw new ArgumentException("EndDate must be >= StartDate.", nameof(endDate));
 
@@ -63,6 +68,7 @@ public class Education : Entity
         StartDate = startDate;
         EndDate = endDate;
         Grade = grade?.Trim();
+        Description = description?.Trim();
     }
 
     /// <summary>Cập nhật thông tin giáo dục.</summary>
@@ -72,10 +78,11 @@ public class Education : Entity
         string? field,
         DateOnly startDate,
         DateOnly? endDate,
-        string? grade)
+        string? grade,
+        string? description = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(institution, nameof(institution));
-        ValidateLengths(institution, degree, field, grade);
+        ValidateLengths(institution, degree, field, grade, description);
         if (endDate.HasValue && endDate.Value < startDate)
             throw new ArgumentException("EndDate must be >= StartDate.", nameof(endDate));
 
@@ -85,10 +92,11 @@ public class Education : Entity
         StartDate = startDate;
         EndDate = endDate;
         Grade = grade?.Trim();
+        Description = description?.Trim();
         Touch();
     }
 
-    private static void ValidateLengths(string institution, string? degree, string? field, string? grade)
+    private static void ValidateLengths(string institution, string? degree, string? field, string? grade, string? description)
     {
         if (institution.Trim().Length > MaxInstitutionLength)
             throw new ArgumentException($"Institution must not exceed {MaxInstitutionLength} characters.", nameof(institution));
@@ -98,5 +106,7 @@ public class Education : Entity
             throw new ArgumentException($"Field must not exceed {MaxFieldLength} characters.", nameof(field));
         if (grade is not null && grade.Trim().Length > MaxGradeLength)
             throw new ArgumentException($"Grade must not exceed {MaxGradeLength} characters.", nameof(grade));
+        if (description is not null && description.Trim().Length > MaxDescriptionLength)
+            throw new ArgumentException($"Description must not exceed {MaxDescriptionLength} characters.", nameof(description));
     }
 }

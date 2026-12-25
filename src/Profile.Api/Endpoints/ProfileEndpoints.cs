@@ -101,7 +101,8 @@ public static class ProfileEndpoints
     private static async Task<IResult> GetMyProfile(
         HttpContext context,
         ProfileDbContext db,
-        IAesEncryptionService aes)
+        IAesEncryptionService aes,
+        CancellationToken cancellationToken)
     {
         var userId = GetCurrentUserId(context);
         if (userId == Guid.Empty)
@@ -115,6 +116,8 @@ public static class ProfileEndpoints
 
         if (profile is null)
             return Results.NotFound(new { message = "Profile not found." });
+
+        var sections = await ProfileSections.LoadAsync(db, profile.Id, cancellationToken);
 
         // Decrypt PII for the profile owner (SEC-08)
         var dto = new ProfileDetailDto
@@ -154,7 +157,16 @@ public static class ProfileEndpoints
                 StartDate = e.StartDate,
                 EndDate = e.EndDate,
                 Grade = e.Grade,
+                Description = e.Description,
             }).ToList(),
+            Projects = sections.Projects.Select(ProjectDto.From).ToList(),
+            Certifications = sections.Certifications.Select(CertificationDto.From).ToList(),
+            Languages = sections.Languages.Select(LanguageDto.From).ToList(),
+            Awards = sections.Awards.Select(AwardDto.From).ToList(),
+            Volunteer = sections.Volunteer.Select(VolunteerDto.From).ToList(),
+            Publications = sections.Publications.Select(PublicationDto.From).ToList(),
+            Links = sections.Links.Select(ProfileLinkDto.From).ToList(),
+            CustomSections = sections.CustomSections.Select(CustomSectionDto.From).ToList(),
         };
 
         return Results.Ok(dto);
@@ -163,7 +175,8 @@ public static class ProfileEndpoints
     // ── GET /api/profiles/{userId} ────────────────────────────────────────────
     private static async Task<IResult> GetPublicProfile(
         Guid userId,
-        ProfileDbContext db)
+        ProfileDbContext db,
+        CancellationToken cancellationToken)
     {
         var profile = await db.Profiles
             .Include(p => p.Skills)
@@ -173,6 +186,8 @@ public static class ProfileEndpoints
 
         if (profile is null)
             return Results.NotFound(new { message = "Profile not found." });
+
+        var sections = await ProfileSections.LoadAsync(db, profile.Id, cancellationToken);
 
         // PublicProfileDto must not include phone, address or dateOfBirth (SEC-08)
         var dto = new PublicProfileDto
@@ -209,19 +224,22 @@ public static class ProfileEndpoints
                 StartDate = e.StartDate,
                 EndDate = e.EndDate,
                 Grade = e.Grade,
+                Description = e.Description,
             }).ToList(),
+            Projects = sections.Projects.Select(ProjectDto.From).ToList(),
+            Certifications = sections.Certifications.Select(CertificationDto.From).ToList(),
+            Languages = sections.Languages.Select(LanguageDto.From).ToList(),
+            Awards = sections.Awards.Select(AwardDto.From).ToList(),
+            Volunteer = sections.Volunteer.Select(VolunteerDto.From).ToList(),
+            Publications = sections.Publications.Select(PublicationDto.From).ToList(),
+            Links = sections.Links.Select(ProfileLinkDto.From).ToList(),
+            CustomSections = sections.CustomSections.Select(CustomSectionDto.From).ToList(),
         };
 
         return Results.Ok(dto);
     }
 
     // ── Helpers ───────────────────────────────────────────────────────────────
-    /// <summary>
-    /// Placeholder FullName for a profile auto-created by POST skills/experiences/educations.
-    /// The user should PUT /me to set a real name.
-    /// </summary>
-    internal const string AutoCreatedFullName = "Unknown";
-
     /// <summary>
     /// Finds the profile for userId, creating it if missing (prerequisite for POST skills/experiences/educations).
     /// Race-safe: when a concurrent request inserts the same user's profile first, the unique
@@ -236,7 +254,7 @@ public static class ProfileEndpoints
         if (existing is not null)
             return existing;
 
-        var profile = new UserProfile(userId, AutoCreatedFullName);
+        var profile = new UserProfile(userId, UserProfile.PlaceholderFullName);
         db.Profiles.Add(profile);
         try
         {

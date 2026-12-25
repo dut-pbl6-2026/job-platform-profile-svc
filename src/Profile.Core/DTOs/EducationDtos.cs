@@ -30,6 +30,9 @@ public record EducationCreateDto
     /// <summary>Điểm GPA hoặc xếp loại.</summary>
     [MaxLength(32, ErrorMessage = "Grade must not exceed 32 characters.")]
     public string? Grade { get; init; }
+
+    [MaxLength(2000, ErrorMessage = "Description must not exceed 2000 characters.")]
+    public string? Description { get; init; }
 }
 
 /// <summary>
@@ -60,4 +63,7 @@ public record EducationUpdateDto
     /// <summary>Điểm GPA hoặc xếp loại.</summary>
     [MaxLength(32, ErrorMessage = "Grade must not exceed 32 characters.")]
     public string? Grade { get; init; }
+
+    [MaxLength(2000, ErrorMessage = "Description must not exceed 2000 characters.")]
+    public string? Description { get; init; }
 }

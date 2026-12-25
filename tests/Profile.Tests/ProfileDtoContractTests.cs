@@ -15,11 +15,15 @@ public class ProfileDtoContractTests
     private static IReadOnlyList<string> Sorted(params string[] names) =>
         names.OrderBy(n => n, StringComparer.Ordinal).ToList();
 
+    private static readonly string[] Sections =
+        ["Projects", "Certifications", "Languages", "Awards", "Volunteer", "Publications", "Links", "CustomSections"];
+
     [Fact]
     public void PublicProfileDto_ExposesExactlyThePiiFreeShape()
     {
         Assert.Equal(
-            Sorted("Id", "UserId", "FullName", "Headline", "Summary", "AvatarUrl", "Skills", "Experiences", "Educations"),
+            Sorted(["Id", "UserId", "FullName", "Headline", "Summary", "AvatarUrl", "Skills", "Experiences",
+                "Educations", .. Sections]),
             PropertyNames(typeof(PublicProfileDto)));
     }
 
@@ -37,8 +41,8 @@ public class ProfileDtoContractTests
     public void ProfileDetailDto_ExposesTheOwnerShape()
     {
         Assert.Equal(
-            Sorted("Id", "UserId", "FullName", "Headline", "Summary", "AvatarUrl",
-                   "Phone", "Address", "DateOfBirth", "Skills", "Experiences", "Educations"),
+            Sorted(["Id", "UserId", "FullName", "Headline", "Summary", "AvatarUrl",
+                "Phone", "Address", "DateOfBirth", "Skills", "Experiences", "Educations", .. Sections]),
             PropertyNames(typeof(ProfileDetailDto)));
     }
 
@@ -58,7 +62,7 @@ public class ProfileDtoContractTests
             Sorted("Id", "Company", "Title", "StartDate", "EndDate", "IsCurrent", "Description"),
             PropertyNames(typeof(WorkExperienceDto)));
         Assert.Equal(
-            Sorted("Id", "Institution", "Degree", "Field", "StartDate", "EndDate", "Grade"),
+            Sorted("Id", "Institution", "Degree", "Field", "StartDate", "EndDate", "Grade", "Description"),
             PropertyNames(typeof(EducationDto)));
     }
 }

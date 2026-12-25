@@ -37,6 +37,7 @@ public record EducationDto
     public DateOnly StartDate { get; init; }
     public DateOnly? EndDate { get; init; }
     public string? Grade { get; init; }
+    public string? Description { get; init; }
 }
 
 /// <summary>
@@ -64,6 +65,14 @@ public record ProfileDetailDto
     public IReadOnlyList<SkillDto> Skills { get; init; } = [];
     public IReadOnlyList<WorkExperienceDto> Experiences { get; init; } = [];
     public IReadOnlyList<EducationDto> Educations { get; init; } = [];
+    public IReadOnlyList<ProjectDto> Projects { get; init; } = [];
+    public IReadOnlyList<CertificationDto> Certifications { get; init; } = [];
+    public IReadOnlyList<LanguageDto> Languages { get; init; } = [];
+    public IReadOnlyList<AwardDto> Awards { get; init; } = [];
+    public IReadOnlyList<VolunteerDto> Volunteer { get; init; } = [];
+    public IReadOnlyList<PublicationDto> Publications { get; init; } = [];
+    public IReadOnlyList<ProfileLinkDto> Links { get; init; } = [];
+    public IReadOnlyList<CustomSectionDto> CustomSections { get; init; } = [];
 }
 
 /// <summary>
@@ -82,4 +91,12 @@ public record PublicProfileDto
     public IReadOnlyList<SkillDto> Skills { get; init; } = [];
     public IReadOnlyList<WorkExperienceDto> Experiences { get; init; } = [];
     public IReadOnlyList<EducationDto> Educations { get; init; } = [];
+    public IReadOnlyList<ProjectDto> Projects { get; init; } = [];
+    public IReadOnlyList<CertificationDto> Certifications { get; init; } = [];
+    public IReadOnlyList<LanguageDto> Languages { get; init; } = [];
+    public IReadOnlyList<AwardDto> Awards { get; init; } = [];
+    public IReadOnlyList<VolunteerDto> Volunteer { get; init; } = [];
+    public IReadOnlyList<PublicationDto> Publications { get; init; } = [];
+    public IReadOnlyList<ProfileLinkDto> Links { get; init; } = [];
+    public IReadOnlyList<CustomSectionDto> CustomSections { get; init; } = [];
 }

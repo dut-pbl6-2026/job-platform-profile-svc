@@ -6,6 +6,7 @@ using Profile.Api.Auth;
 using Profile.Api.Bootstrap;
 using Profile.Api.Configuration;
 using Profile.Api.Endpoints;
+using Profile.Api.Errors;
 using Profile.Api.Middleware;
 using Profile.Api.Observability;
 using Profile.Core.Interfaces;
@@ -29,6 +30,7 @@ builder.Services.AddOpenTelemetry()
             .AddAspNetCoreInstrumentation()
             .AddHttpClientInstrumentation()
             .AddRuntimeInstrumentation()
+            .AddMeter(CvRenderMetrics.MeterName)
             .AddPrometheusExporter();
     });
 
@@ -49,6 +51,9 @@ builder.Services.AddServiceHealthChecks<ProfileDbContext>();
 // before the app runs, so a missing or malformed key stops startup.
 builder.Services.AddSingleton<IAesEncryptionService, AesGcmEncryptionService>();
 
+builder.AddCvRenderer();
+builder.Services.AddSingleton<CvRenderMetrics>();
+
 // ── Authentication: identity comes only from a validated JWT (AGENTS.md, GW-01) ──
 // The service is publicly reachable, so it validates tokens itself in every environment
 // instead of trusting gateway-forwarded headers.
@@ -62,6 +67,7 @@ var devAuthEnabled = builder.Configuration.GetValue<bool>(StartupConfiguration.D
 
 // ── Problem Details RFC 7807 (REL-07) ─────────────────────────────────────
 builder.Services.AddProblemDetails();
+builder.Services.AddExceptionHandler<ConflictExceptionHandler>();
 
 // ── Swagger / OpenAPI 3.0 ─────────────────────────────────────────────────
 builder.Services.AddEndpointsApiExplorer();
@@ -157,6 +163,8 @@ app.MapProfileEndpoints();
 app.MapSkillEndpoints();
 app.MapExperienceEndpoints();
 app.MapEducationEndpoints();
+app.MapSectionEndpoints();
+app.MapCvEndpoints();
 
 app.Run();
 
