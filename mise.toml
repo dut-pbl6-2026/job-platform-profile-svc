@@ -1,5 +1,6 @@
 [tools]
 dotnet = "10.0.100"
+typst = "0.15.1"
 
 [tasks.build]
 description = "Build solution"

@@ -516,6 +516,7 @@ public class ProfileApiFixture : IAsyncLifetime
 {
     public HttpClient Client { get; private set; } = null!;
     private WebApplicationFactory<Program> _factory = null!;
+    private readonly JwksStubHandler _jwks = new(healthy: true);
     private string _dbName = "";
     private string _serverConn = "";
 
@@ -555,13 +556,29 @@ public class ProfileApiFixture : IAsyncLifetime
         var exit = await MigrateCommand.RunAsync(["migrate"], testConn, TextWriter.Null, TextWriter.Null);
         Assert.Equal(0, exit);
 
-        // Validation keys come from the JWKS stub, the same discovery path a deployment uses.
-        var jwks = new JwksStubHandler(healthy: true);
-        _factory = new WebApplicationFactory<Program>().WithWebHostBuilder(b => b.ConfigureTestServices(services =>
-            services.PostConfigure<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme,
-                o => o.ConfigurationManager = jwks.CreateConfigurationManager())));
+        _factory = CreateFactory();
         Client = _factory.CreateClient();
     }
+
+    /// <summary>
+    /// The app against the fixture's database, with extra settings or services for one test.
+    /// Validation keys come from the JWKS stub, the same discovery path a deployment uses.
+    /// </summary>
+    public WebApplicationFactory<Program> CreateFactory(
+        Action<IServiceCollection>? services = null,
+        params (string Key, string Value)[] settings) =>
+        new WebApplicationFactory<Program>().WithWebHostBuilder(b =>
+        {
+            foreach (var (key, value) in settings)
+                b.UseSetting(key, value);
+
+            b.ConfigureTestServices(collection =>
+            {
+                collection.PostConfigure<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme,
+                    o => o.ConfigurationManager = _jwks.CreateConfigurationManager());
+                services?.Invoke(collection);
+            });
+        });
 
     private static string RandomBase64(int byteCount) =>
         Convert.ToBase64String(System.Security.Cryptography.RandomNumberGenerator.GetBytes(byteCount));

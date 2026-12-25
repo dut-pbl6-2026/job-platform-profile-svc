@@ -9,6 +9,9 @@ namespace Profile.Core.Entities;
 /// </summary>
 public class UserProfile : Entity
 {
+    /// <summary>Name of a profile created by adding a child entry before the user named it.</summary>
+    public const string PlaceholderFullName = "Unknown";
+
     /// <summary>UserId liên kết 1:1 với User trong Auth Service.</summary>
     public Guid UserId { get; private set; }
 

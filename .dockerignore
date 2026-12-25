@@ -11,3 +11,5 @@ out/
 .git/
 .github/
 tests/
+**/bin/
+**/obj/

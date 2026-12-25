@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Profile.Api.Errors;
 using Profile.Core.DTOs;
 using Profile.Core.Entities;
 using Profile.Infrastructure.Data;
@@ -66,7 +67,7 @@ public static class ExperienceEndpoints
         {
             await db.SaveChangesAsync();
         }
-        catch (DbUpdateException ex)
+        catch (DbUpdateException ex) when (!ConflictExceptionHandler.IsConflict(ex))
         {
             // Defense in depth: length violations return 400, not 500.
             logger.LogWarning(ex, "Rejected experience insert for profile {ProfileId}", profile.Id);
@@ -110,7 +111,7 @@ public static class ExperienceEndpoints
         {
             await db.SaveChangesAsync();
         }
-        catch (DbUpdateException ex)
+        catch (DbUpdateException ex) when (!ConflictExceptionHandler.IsConflict(ex))
         {
             logger.LogWarning(ex, "Rejected experience update {ExperienceId}", id);
             return Results.ValidationProblem(new Dictionary<string, string[]>
