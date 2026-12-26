@@ -8,8 +8,8 @@ Prerequisites: `mise`, PostgreSQL, a running auth-svc, and `GITHUB_TOKEN` with `
 
 ```bash
 mise trust && mise install
-# export the variables below first; the service does not read .env
-mise exec -- dotnet run --project src/Profile.Api -- migrate
+mise run sync-env     # writes .env; or export the variables below
+mise run run migrate
 mise run run    # http://localhost:5005/health
 ```
 
@@ -23,6 +23,8 @@ mise run format
 ```
 
 ## Configuration
+
+`mise run run` loads the repo-root `.env` if it exists (its values override exported variables); a bare `dotnet run` does not. `mise run sync-env` (with the infra repo cloned next to this one; Git for Windows on Windows) writes `.env` with the dev values.
 
 | Variable | Purpose |
 |----------|---------|
