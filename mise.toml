@@ -25,7 +25,3 @@ run = "dotnet run --project src/Profile.Api"
 [tasks.sync-env]
 description = "Sync env from infra"
 run = "../job-platform-infra/scripts/sync-env.sh dev"
-
-[tasks.verify]
-description = "Verify repos have .env"
-run = "ls -1 ../job-platform-*/.env 2>/dev/null | wc -l; echo \" repos have .env (expected 14)\""

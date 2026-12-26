@@ -4,7 +4,7 @@
 
 ## Mise activation
 
-Activate `mise` for bare `dotnet`/`infisical` without `mise exec`:
+Activate `mise` for bare `dotnet` without `mise exec`:
 
 | Shell | Add to config file | Activate |
 |-------|--------------------|----------|
@@ -13,7 +13,7 @@ Activate `mise` for bare `dotnet`/`infisical` without `mise exec`:
 | `fish` | `~/.config/fish/config.fish` | `mise activate fish \| source` |
 | `PowerShell` | `$PROFILE` | `mise activate pwsh \| Out-String \| Invoke-Expression` |
 
-Agent uses `mise exec -- dotnet ...` / `mise exec -- infisical ...` due to non-interactive shell without `mise activate`; humans just use `dotnet` / `infisical` after `mise install`.
+Agent uses `mise exec -- dotnet ...` due to non-interactive shell without `mise activate`; humans just use `dotnet` after `mise install`.
 
 ## Scope
 
@@ -76,6 +76,8 @@ Dual-mode authentication matching platform standard:
 
 - Schema migration is a separate deploy step: `dotnet Profile.Api.dll migrate` (`Bootstrap/MigrateCommand.cs`, compose service `profile-migrate`) exits non-zero on failure. The web host never migrates on startup, so it cannot run against an unmigrated schema once the compose ordering is in place.
 - Health check: `GET /health` returns `{"status":"ok","service":"profile"}`; `GET /health/ready` checks the database.
+- Logging: Serilog, compact JSON outside Development, `X-Correlation-Id` reused or generated and echoed; headers and bodies are never logged.
+- SonarCloud (optional): CI runs it only when the `SONAR_TOKEN` secret exists; `SONAR_ORGANIZATION` / `SONAR_PROJECT_KEY` repo variables override the defaults.
 
 ## Data — EF Core (NFR `6-nfr.md:MAINT`)
 
@@ -147,7 +149,7 @@ var conn = builder.Configuration.GetConnectionString("ProfileDb")
 
 ```bash
 mise trust && mise install
-mise run sync-env && mise run verify
+mise run sync-env
 mise run build && mise run test && mise run format
 mise run ef-check
 mise run run  # http://localhost:5005/health → {"status":"ok","service":"profile"}
