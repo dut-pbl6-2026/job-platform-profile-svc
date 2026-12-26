@@ -29,7 +29,7 @@ tests/Profile.Tests        → xunit (API + DTO contracts, AES-256-GCM + key rot
 ProfileService.sln         → mise run build/test
 ```
 
-Dependency: `Api → Infrastructure → Core → SharedKernel` (`PackageReference JobPlatform.SharedKernel 0.4.0` via the GitHub Packages feed in `nuget.config`, never `ProjectReference` per `master-plan.md:132`). `MAINT-01` clean arch, `Result<T>` for domain failures not exceptions.
+Dependency: `Api → Infrastructure → Core → SharedKernel` (`PackageReference JobPlatform.SharedKernel 0.5.0` via the GitHub Packages feed in `nuget.config`, never `ProjectReference` per `master-plan.md:132`). `MAINT-01` clean arch, `Result<T>` for domain failures not exceptions.
 
 ## SRS mapping (PROFILE-01)
 
@@ -136,7 +136,7 @@ var conn = builder.Configuration.GetConnectionString("ProfileDb")
 - The single source of truth for all env values is `../job-platform-infra/envs/.env.dev.example` — use `mise run sync-env` to sync.
 - Required env vars for this service (every environment): `DATABASE_URL_PROFILE`, `Jwt__MetadataAddress`, `PROFILE_ENCRYPTION_KEY` (base64 of 32 random bytes).
 - Optional env vars: `PROFILE_ENCRYPTION_KEY_ID` (active key id, default `1`), `PROFILE_ENCRYPTION_KEYS_RETIRED` (decrypt-only keys, see SEC-08), `METRICS_ENABLED`, `DEV_AUTH_ENABLED` (Development only).
-- Local development (`dotnet run` does not read `.env`): export the required variables in the shell first, for example `export DATABASE_URL_PROFILE='Host=localhost;Port=5432;Database=job_platform_profile;Username=postgres;Password=postgres'`. The same names are used by the dev compose file.
+- Local development: `mise run run` loads the repo-root `.env`; a bare `dotnet run` does not, so for that export the required variables in the shell first, for example `export DATABASE_URL_PROFILE='Host=localhost;Port=5432;Database=job_platform_profile;Username=postgres;Password=postgres'`. The same names are used by the dev compose file.
 - Optional local-only env var: `DEV_AUTH_ENABLED=true` (Development only) to authenticate with `X-User-Id` instead of a token.
 
 ## 2026 best practice (NFR `MAINT`)
