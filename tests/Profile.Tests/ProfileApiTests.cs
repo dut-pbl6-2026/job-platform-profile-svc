@@ -267,14 +267,23 @@ public class ProfileApiTests(ProfileApiFixture fixture)
     }
 
     [Fact]
-    public async Task GetPublicProfile_WithoutToken_Returns401()
+    public async Task GetPublicProfile_WithoutToken_IsAnonymousAndPiiFree()
     {
         var user = NewUser();
-        await SendAsync(HttpMethod.Put, "/api/profiles/me", user, new { fullName = "Someone" });
+        await SendAsync(HttpMethod.Put, "/api/profiles/me", user, new
+        {
+            fullName = "Someone",
+            phone = "0901111222",
+            address = "Private street",
+        });
 
         var res = await fixture.Client.GetAsync($"/api/profiles/{user}");
 
-        Assert.Equal(HttpStatusCode.Unauthorized, res.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, res.StatusCode);
+        var text = await res.Content.ReadAsStringAsync();
+        Assert.Contains("Someone", text);
+        Assert.DoesNotContain("0901111222", text);
+        Assert.DoesNotContain("Private street", text);
     }
 
     // ── PROFILE-01-02: skills ─────────────────────────────────────────────

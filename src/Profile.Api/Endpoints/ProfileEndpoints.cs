@@ -35,8 +35,9 @@ public static class ProfileEndpoints
              .ProducesProblem(StatusCodes.Status401Unauthorized)
              .ProducesProblem(StatusCodes.Status404NotFound);
 
-        // PROFILE-01-06: public profile by userId. Authenticated callers only; the DTO carries no PII.
+        // PROFILE-01-06: public profile by userId. Anyone with the link may read it; the DTO carries no PII.
         group.MapGet("/{userId:guid}", GetPublicProfile)
+             .AllowAnonymous()
              .WithName("GetPublicProfile")
              .WithSummary("Get a public profile by userId. PII fields excluded (PROFILE-01-06, SEC-08).")
              .Produces<PublicProfileDto>()
