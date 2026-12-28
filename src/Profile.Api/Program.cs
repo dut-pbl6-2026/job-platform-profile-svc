@@ -160,6 +160,7 @@ app.MapServiceHealth("profile");
 
 // ── API Endpoints ─────────────────────────────────────────────────────────
 app.MapProfileEndpoints();
+app.MapAvatarEndpoints();
 app.MapSkillEndpoints();
 app.MapExperienceEndpoints();
 app.MapEducationEndpoints();

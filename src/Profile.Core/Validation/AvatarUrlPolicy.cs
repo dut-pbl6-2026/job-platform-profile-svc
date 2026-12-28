@@ -34,7 +34,7 @@ public static class AvatarUrlPolicy
             return false;
         }
 
-        if (!Uri.TryCreate(value, UriKind.Absolute, out var uri) || uri.Scheme != Uri.UriSchemeHttps)
+        if (!Uri.TryCreate(value, UriKind.Absolute, out var uri) || !IsAllowedScheme(uri))
         {
             error = "AvatarUrl must be an absolute https URL.";
             return false;
@@ -48,5 +48,17 @@ public static class AvatarUrlPolicy
 
         normalized = value;
         return true;
+    }
+
+    // https everywhere; plain http is accepted only for loopback hosts so an avatar uploaded from
+    // the local stack (WEB_URL=http://localhost:...) stays valid when the profile is edited later.
+    private static bool IsAllowedScheme(Uri uri)
+    {
+        if (uri.Scheme == Uri.UriSchemeHttps)
+            return true;
+        return uri.Scheme == Uri.UriSchemeHttp
+            && (uri.Host.Equals("localhost", StringComparison.OrdinalIgnoreCase)
+                || uri.Host == "127.0.0.1"
+                || uri.Host == "::1");
     }
 }

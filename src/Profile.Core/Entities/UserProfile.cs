@@ -27,6 +27,12 @@ public class UserProfile : Entity
     /// <summary>URL ảnh đại diện — max 512, nullable.</summary>
     public string? AvatarUrl { get; private set; }
 
+    /// <summary>Ảnh đại diện đã tải lên (PNG/JPEG/WebP, tối đa 2 MB) — nullable; phục vụ tại /api/profiles/avatars/{userId}.</summary>
+    public byte[]? AvatarBytes { get; private set; }
+
+    /// <summary>Content type của ảnh đã tải lên (image/png, image/jpeg, image/webp).</summary>
+    public string? AvatarContentType { get; private set; }
+
     /// <summary>Số điện thoại đã mã hóa AES-256-GCM (SEC-08). Không bao giờ lưu plaintext.</summary>
     public string? PhoneEncrypted { get; private set; }
 
@@ -70,13 +76,42 @@ public class UserProfile : Entity
         string? dateOfBirthEncrypted)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(fullName, nameof(fullName));
+        var previousAvatarUrl = AvatarUrl;
         FullName = fullName.Trim();
         Headline = headline?.Trim();
         Summary = summary?.Trim();
         AvatarUrl = avatarUrl?.Trim();
+        // A different URL (or clearing it) drops the uploaded image it pointed at; saving the same
+        // URL keeps the uploaded bytes so editing another field never removes the avatar.
+        if (!string.Equals(previousAvatarUrl, AvatarUrl, StringComparison.Ordinal))
+        {
+            AvatarBytes = null;
+            AvatarContentType = null;
+        }
         PhoneEncrypted = phoneEncrypted;
         AddressEncrypted = addressEncrypted;
         DateOfBirthEncrypted = dateOfBirthEncrypted;
+        Touch();
+    }
+
+    /// <summary>Lưu ảnh đại diện đã tải lên và trỏ AvatarUrl tới endpoint phục vụ ảnh.</summary>
+    public void SetAvatarImage(byte[] bytes, string contentType, string avatarUrl)
+    {
+        ArgumentNullException.ThrowIfNull(bytes);
+        ArgumentException.ThrowIfNullOrWhiteSpace(contentType);
+        ArgumentException.ThrowIfNullOrWhiteSpace(avatarUrl);
+        AvatarBytes = bytes;
+        AvatarContentType = contentType.Trim();
+        AvatarUrl = avatarUrl.Trim();
+        Touch();
+    }
+
+    /// <summary>Xoá ảnh đại diện (cả URL lẫn ảnh đã tải lên).</summary>
+    public void ClearAvatarImage()
+    {
+        AvatarBytes = null;
+        AvatarContentType = null;
+        AvatarUrl = null;
         Touch();
     }
 }

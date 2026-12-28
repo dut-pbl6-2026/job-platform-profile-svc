@@ -45,6 +45,8 @@ public class ProfileDbContext : DbContext
             e.Property(x => x.Headline).HasMaxLength(256);
             e.Property(x => x.Summary).HasMaxLength(2000);
             e.Property(x => x.AvatarUrl).HasMaxLength(512);
+            e.Property(x => x.AvatarBytes).HasColumnType("bytea");
+            e.Property(x => x.AvatarContentType).HasMaxLength(64);
 
             // SEC-08: PII fields stored as ciphertext — no length limit for Base64(Nonce+Tag+Cipher)
             e.Property(x => x.PhoneEncrypted).HasColumnName("phone");
